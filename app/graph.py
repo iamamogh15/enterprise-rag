@@ -64,3 +64,4 @@ graphh=make_graph()
 def chat(p,question,history=None):
     r=graphh.invoke({'principal':p,'question':question,'history':history or []})
     return {'answer':r['answer'],'sources':r.get('sources',[]),'status':r.get('status','answered')}
+

@@ -5,9 +5,7 @@ from functools import lru_cache
 from pinecone import Pinecone, ServerlessSpec
 from app.config import settings
 
-
 log = logging.getLogger(__name__)
-
 
 @lru_cache(maxsize=1)
 def index():
@@ -71,4 +69,4 @@ def delete_document(tenant, ids):
     if ids:
         index().delete(ids=ids, namespace=namespace(tenant))
 
-        
+

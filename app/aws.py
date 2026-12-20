@@ -50,3 +50,4 @@ def answer(question, evidence, history=None):
     return ''.join(x.get('text','') for x in resp['output']['message']['content'])
 
 
+

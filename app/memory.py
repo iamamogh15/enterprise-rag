@@ -21,3 +21,4 @@ def list_messages(tenant: str, conversation_id: uuid.UUID):
         return conn.execute("""SELECT role,content,created_at FROM chat_messages
           WHERE tenant_id=%s AND conversation_id=%s ORDER BY id ASC LIMIT 100""",
           (tenant,conversation_id)).fetchall()
+
