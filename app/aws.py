@@ -48,3 +48,5 @@ def answer(question, evidence, history=None):
        inferenceConfig={'maxTokens':750,'temperature':0.1})
     
     return ''.join(x.get('text','') for x in resp['output']['message']['content'])
+
+

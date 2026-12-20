@@ -33,3 +33,5 @@ CREATE TABLE IF NOT EXISTS chat_messages (
  created_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS chat_messages_session_idx ON chat_messages(tenant_id,conversation_id,id DESC);
+
+

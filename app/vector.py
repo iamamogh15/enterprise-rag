@@ -37,7 +37,7 @@ def index():
             if getattr(create_exc, 'status', None) != 409:
                 raise
         info = pc.describe_index(name)
-        
+
     if int(info.dimension) != s.embed_dim:
         raise ValueError(f'Pinecone index {name} dimension={info.dimension}, expected {s.embed_dim}. '
                          'Use a different index name or matching EMBED_DIM.')
@@ -70,3 +70,5 @@ def search(tenant, vector, groups, owner, limit=5):
 def delete_document(tenant, ids):
     if ids:
         index().delete(ids=ids, namespace=namespace(tenant))
+
+        
