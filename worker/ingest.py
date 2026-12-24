@@ -3,7 +3,7 @@ import logging
 from pathlib import Path
 from docx import Document
 from pypdf import PdfReader
-from app.aws import client, embed
+from app.gemini import client, embed
 from app.vector import upsert
 from app.config import settings
 from app.db import connection, audit

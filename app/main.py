@@ -8,7 +8,8 @@ from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel, Field
 from app.observability import initialize
 from app.demo_context import principal, Principal
-from app.aws import client
+from app.gemini import client
+from app.graph import chat
 from app.config import settings
 from app.db import connection, audit
 from app.guardrails import check_input, classify_input
@@ -16,13 +17,12 @@ from app.memory import history, save_turn, list_messages
 from worker.ingest import process_s3_key
 
 initialize()
-
-
 BASE=Path(__file__).resolve().parent
+
 app=FastAPI(title='Atlas Enterprise RAG',docs_url='/api/docs')
 app.mount('/static',StaticFiles(directory=BASE/'static'),name='static')
-templates=Jinja2Templates(directory=BASE/'templates')
 
+templates=Jinja2Templates(directory=BASE/'templates')
 
 
 class Upload(BaseModel):
@@ -38,12 +38,10 @@ class Feedback(BaseModel):
     note:str=Field(default='',max_length=500)
 
 
-
 @app.get('/',response_class=HTMLResponse)
 def home(request:Request):
     return templates.TemplateResponse('index.html',{'request':request,'region':settings().aws_region,
         'mode':'single-workspace demo'})
-
 
 
 @app.get('/health/live')
@@ -99,7 +97,7 @@ def complete_upload(body:CompleteUpload,p:Principal=Depends(principal)):
 
 
 
-@app.get('/api/documents')
+@app.get('/api/documents') #Upgrading Database
 def documents(p:Principal=Depends(principal)):
     with connection() as conn:
         rows=conn.execute('''SELECT id,title,status,current_version,created_at,allowed_groups FROM documents
@@ -153,7 +151,7 @@ def metrics(p:Principal=Depends(principal)):
 
 
 
-
+# For HITL (human-in-the-loop) approval workflow, we store requests in a table and allow admins to approve or reject them. The system does not automatically execute any destructive action; it only records the decision.
 class ApprovalDecision(BaseModel):
     approve:bool
     
