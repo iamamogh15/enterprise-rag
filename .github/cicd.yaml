@@ -1,0 +1,62 @@
+name: CI/CD
+
+on:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - README.md
+    workflow_dispatch:
+
+concurrency:
+  group: deployment
+  cancel-in-progress: false
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+      - uses: actions/checkout@v4
+
+      - name: Set up image
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Check Python syntax
+        run: python -m compileall -q app worker scripts
+
+      - name: Set up SSH
+        env:
+          SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.EC2_KNOWN_HOSTS }}
+        run: |
+          mkdir -p ~/.ssh
+          echo "$SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          echo "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      - name: Copy image to EC2
+        env:
+          HOST: ${{ secrets.EC2_HOST }}
+        run: docker save enterprise-rag:latest | gzip | ssh ubuntu@"$HOST" 'gunzip | docker load'
+
+      - name: Restart container
+        env:
+          HOST: ${{ secrets.EC2_HOST }}
+        run: |
+          ssh ubuntu@"$HOST" 'bash -s' << 'EOF'
+          set -e
+          docker rm -f rag 2>/dev/null || true
+          docker run -d --name rag --restart unless-stopped \
+            --env-file /home/ubuntu/.env -p 80:8000 enterprise-rag:latest
+          sleep 15
+          curl -fsS http://localhost/ > /dev/null || { docker logs --tail 50 rag; exit 1; }
+          docker image prune -f
+          EOF
